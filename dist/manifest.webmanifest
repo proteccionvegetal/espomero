@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Espomero · Curasemillas",
+  "short_name": "Espomero",
+  "description": "Registro local de lecturas por maceta y ronda.",
+  "lang": "es-AR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1d132c",
+  "theme_color": "#1d132c",
+  "icons": [
+    {
+      "src": "./icono-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
