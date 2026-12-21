@@ -108,6 +108,39 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
   t$Sin_registro <- t$En_seguimiento-t$Observadas
   t$Cobertura_pct <- ifelse(t$En_seguimiento>0,round(100*t$Observadas/t$En_seguimiento,2),NA)
   t$Mortalidad_observada_pct <- ifelse(t$Observadas>0,round(100*t$Muertas/t$Observadas,2),NA)
+  # Abbott (1925). Las claves impiden usar el testigo de otra serie o ronda.
+  corregir_abbott <- function(datos, claves, es_testigo, muertos, evaluados) {
+    testigo <- datos[es_testigo, claves, drop=FALSE]
+    testigo$muertos_testigo <- muertos[es_testigo]
+    testigo$n_testigo <- evaluados[es_testigo]
+    emparejar <- datos[claves]
+    emparejar$orden_abbott <- seq_len(nrow(datos))
+    if (nrow(testigo)) {
+      testigo <- aggregate(testigo[c("muertos_testigo","n_testigo")], testigo[claves],
+                           function(x) if (all(is.na(x))) NA_real_ else sum(x, na.rm=TRUE))
+      emparejar <- merge(emparejar, testigo, by=claves, all.x=TRUE, sort=FALSE)
+      emparejar <- emparejar[order(emparejar$orden_abbott), ]
+    } else {
+      emparejar$muertos_testigo <- NA_real_
+      emparejar$n_testigo <- NA_real_
+    }
+    nt <- emparejar$n_testigo
+    pc <- ifelse(!is.na(nt) & nt > 0, emparejar$muertos_testigo / nt, NA_real_)
+    pt <- ifelse(!is.na(evaluados) & evaluados > 0, muertos / evaluados, NA_real_)
+    valor <- rep(NA_real_, nrow(datos))
+    validos <- !es_testigo & !is.na(pt) & !is.na(pc) & pc < 1
+    valor[validos] <- 100 * (pt[validos] - pc[validos]) / (1 - pc[validos])
+    datos$Testigo_evaluados <- nt
+    datos$Mortalidad_testigo_pct <- round(100 * pc, 2)
+    datos$Mortalidad_Abbott_pct <- round(valor, 2)
+    datos$Estado_Abbott <- ifelse(es_testigo, "Testigo",
+      ifelse(is.na(pt), "Sin evaluados en el tratamiento",
+      ifelse(is.na(pc), "Sin evaluados en el testigo de esta ronda",
+      ifelse(pc == 1, "Testigo con 100% de mortalidad",
+      ifelse(valor < 0, "Mortalidad menor que la del testigo", "Calculado")))))
+    datos
+  }
+  t <- corregir_abbott(t, c("Producto", "Estadio", "Horas"), t$Tratamiento == "Testigo", t$Muertas, t$Observadas)
   t <- t[order(t$Producto,match(t$Estadio,c("VE","V1","V2","V3")),t$Horas,match(t$Tratamiento,grupos)),]
   dir.create(salida,recursive=TRUE,showWarnings=FALSE)
   guardar <- function(x,n) write.csv2(x,file.path(salida,n),row.names=FALSE,na="",fileEncoding="UTF-8")
@@ -118,6 +151,9 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
     "Espomero | Análisis descriptivo",
     sprintf("%d lecturas. %d lecturas posteriores a una muerte excluidas del resumen y listadas para revisar.", nrow(d),nrow(revisar)),
     "Mortalidad observada = muertas / lecturas con estado registrado. Débil cuenta como observada, no como muerta.",
+    "Abbott (%) = 100 × (mortalidad del tratamiento − mortalidad del testigo) / (100 − mortalidad del testigo), con mortalidades expresadas en porcentaje.",
+    "Abbott se aplica a la mortalidad observada en esa ronda, entre individuos en seguimiento y evaluados. No representa mortalidad acumulada.",
+    "Se usan testigos del mismo producto, estadio y hora. Los valores negativos se conservan y los casos no calculables se marcan.",
     "Las lecturas antiguas «Viva» se cuentan como vivas sin ubicación; «Muerta en la planta» cuenta como muerta.",
     "Sin registro no significa muerto. Con 0 lecturas el porcentaje no se calcula. Una muerte retira la maceta desde la siguiente ronda, sin volver a contarla.",
     "Se usan 15 macetas previstas por producto, estadio y grupo. No se combinan productos, estadios ni testigos.",
@@ -125,27 +161,41 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
     "Las rondas repiten macetas: no son réplicas independientes. No se infiere eficacia ni se comparan estadios como si compartieran calendario."
   )
   writeLines(enc2utf8(reporte),file.path(salida,"LEEME_resultados.txt"),useBytes=TRUE)
-  dibujar <- function() {
-    pdf(file.path(salida,"mortalidad_por_producto_y_estadio.pdf"),width=8,height=5)
+  dibujar <- function(corregida=FALSE) {
+    archivo <- if (corregida) "abbott_por_ronda.pdf" else "mortalidad_por_producto_y_estadio.pdf"
+    columna <- if (corregida) "Mortalidad_Abbott_pct" else "Mortalidad_observada_pct"
+    series_grafico <- if (corregida) grupos[-1L] else grupos
+    pdf(file.path(salida,archivo),width=8,height=5)
     on.exit(dev.off())
     par(mar=c(4.5,4.8,3.7,1.4))
     col <- c("#52525b","#9856a5","#ad284f")
     for (s in unique(t$Estadio)) for (p in unique(t$Producto[t$Estadio==s])) {
       z <- t[t$Estadio==s & t$Producto==p,]
       xr <- range(z$Horas); if (diff(xr)==0) xr <- xr+c(-1,1)
-      plot(NA,xlim=xr,ylim=c(0,100),xlab="Horas desde inicio",ylab="Mortalidad observada (%)",
+      plot(NA,xlim=xr,ylim=range(c(0,100,z[[columna]]),na.rm=TRUE),xlab="Horas desde inicio",
+           ylab=if (corregida) "Mortalidad corregida (Abbott, %)" else "Mortalidad observada (%)",
            main=paste0(if(demo) "DEMO | " else "",p," | ",s))
       abline(h=seq(0,100,20),col="#e5e5e5",lty=3)
-      for (j in seq_along(grupos)) {
-        g <- z[z$Tratamiento==grupos[j],]
-        with(g,lines(Horas,Mortalidad_observada_pct,col=col[j],lwd=2))
-        with(g,points(Horas,Mortalidad_observada_pct,col=col[j],pch=ifelse(Observadas==En_seguimiento,16,1)))
+      if (corregida && !any(is.finite(z[[columna]]))) {
+        mtext("Sin correcciones válidas. Consultá Estado_Abbott.",side=3,line=.32)
+        next
       }
-      legend("topleft",grupos,col=col,lty=1,pch=16,bty="n",cex=.84,bg="white")
+      for (j in match(series_grafico, grupos)) {
+        g <- z[z$Tratamiento==grupos[j],]
+        lines(g$Horas,g[[columna]],col=col[j],lwd=2)
+        completa <- g$Observadas == g$En_seguimiento
+        if (corregida) {
+          testigo <- z[z$Tratamiento == "Testigo", ]
+          completa <- completa & (testigo$Observadas == testigo$En_seguimiento)[match(g$Horas,testigo$Horas)]
+        }
+        points(g$Horas,g[[columna]],col=col[j],pch=ifelse(completa,16,1))
+      }
+      legend("topleft",series_grafico,col=col[match(series_grafico,grupos)],lty=1,pch=16,bty="n",cex=.84,bg="white")
       mtext("Punto hueco: ronda incompleta. Sin dato: no se dibuja.",side=3,line=.32,cex=.8)
     }
   }
   dibujar()
+  dibujar(TRUE)
   message("Espomero: resultados guardados en ", salida)
   invisible(list(resumen=t,revisar=revisar))
 }
