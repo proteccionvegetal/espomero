@@ -1,10 +1,10 @@
 'use strict';
 const root = self.registration.scope;
 const cachePrefix = 'espomero-shell:' + root + ':';
-const cacheName = cachePrefix + 'v1';
+const cacheName = cachePrefix + 'v2';
 // Solo archivos públicos de la aplicación. Nunca se cachean APIs, lecturas ni resultados.
-const paths = ['./', './index.html', './manifest.webmanifest', './instalar.js?v=1',
-  './marca.css?v=tonos3', './modelo.js?v=cierretrat1', './analisis-r.js?v=2',
+const paths = ['./', './index.html', './manifest.webmanifest', './instalar.js?v=2',
+  './marca.css?v=tagoseed1', './modelo.js?v=cierretrat1', './analisis-r.js?v=2',
   './feedback.js?v=1', './app.js?v=cierretrat1', './intro.js?v=entrada2',
   './icono-192.png', './icono-512.png'];
 const assets = new Set(paths.map(path => new URL(path, root).href));

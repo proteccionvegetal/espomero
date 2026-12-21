@@ -5,14 +5,23 @@
   if (!buttons.length || !guide) return;
   let installPrompt;
   const standalone = window.matchMedia('(display-mode: standalone)');
-  const sync = () => buttons.forEach(button => { button.hidden = standalone.matches || navigator.standalone === true; });
+  const setInstalled = (installed) => buttons.forEach(button => {
+    const keepVisible = button.dataset?.installStatus !== undefined;
+    button.hidden = installed && !keepVisible;
+    if (keepVisible) {
+      button.disabled = installed;
+      button.textContent = installed ? 'Instalada' : 'Instalar';
+      button.setAttribute('aria-label', installed ? 'TagoSeed está instalada' : 'Instalar TagoSeed');
+    }
+  });
+  const sync = () => setInstalled(standalone.matches || navigator.standalone === true);
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
     installPrompt = event;
   });
   window.addEventListener('appinstalled', () => {
     installPrompt = undefined;
-    buttons.forEach(button => { button.hidden = true; });
+    setInstalled(true);
     if (guide.open) guide.close();
   });
   standalone.addEventListener?.('change', sync);
@@ -24,7 +33,7 @@
     installPrompt = undefined;
     try {
       await request.prompt();
-      if ((await request.userChoice)?.outcome === 'accepted') buttons.forEach(item => { item.hidden = true; });
+      if ((await request.userChoice)?.outcome === 'accepted') setInstalled(true);
     } catch {
       showGuide();
     }

@@ -7,6 +7,10 @@ assert.match(html,/rel="manifest" href="\.\/manifest\.webmanifest"/);
 assert.equal(new URL(manifest.start_url,root).href,root);
 assert.equal(new URL(manifest.scope,root).href,root);
 assert.equal(manifest.display,'standalone');
+assert.equal(manifest.short_name,'TagoSeed');
+assert.equal(manifest.id,'./');
+assert.match(html,/<title>TagoSeed/);
+assert.match(html,/<div class="brand-tools">.*data-install-status aria-label="Instalar TagoSeed"/s);
 for (const icon of manifest.icons){
  const resource=fs.readFileSync('dist/'+icon.src.replace(/^\.\//,''));
  assert.equal(resource.subarray(1,4).toString(),'PNG');
@@ -22,7 +26,7 @@ for (const icon of manifest.icons){
  vm.runInNewContext(fs.readFileSync('dist/espomero-sw.js','utf8'),{self,caches,URL,Request,Response,fetch:fail});
  const wait=(name)=>new Promise((resolve,reject)=>events[name]({waitUntil:p=>p.then(resolve,reject)}));
  await wait('install');await wait('activate');
- assert(stored.every(url=>url.startsWith(root)));assert(stored.includes(root+'instalar.js?v=1'));
+ assert(stored.every(url=>url.startsWith(root)));assert(stored.includes(root+'instalar.js?v=2'));
  assert.deepEqual(deleted,['espomero-shell:'+root+':v0']);
  const make=(url,mode='cors',method='GET',headers={})=>{let promise;events.fetch({request:{url,mode,method,headers:new Headers(headers)},respondWith:value=>{promise=value;}});return promise;};
  assert.equal(await (await make(root+'?v=3','navigate')).text(),'offline');

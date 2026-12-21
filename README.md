@@ -1,4 +1,4 @@
-# Espomero
+# TagoSeed
 
 Registro de observaciones de curasemillas. Esta carpeta contiene el código estático de la versión 17, sus recursos, el script de análisis R y las pruebas.
 
@@ -10,4 +10,4 @@ Registro de observaciones de curasemillas. Esta carpeta contiene el código est�
 
 ## Instalación
 
-La versión publicada en GitHub Pages se puede instalar desde **Instalar la app**, antes de entrar o al pie de la página. En iPhone/iPad se agrega desde el menú Compartir de Safari. La instalación usa el mismo origen y no sincroniza datos entre dispositivos. La caché solo conserva archivos públicos de la app para volver a abrir la pantalla de registro local sin conexión; el motor WebR puede requerir internet. Esto no cambia el acceso al destino operativo protegido.
+La versión publicada en GitHub Pages se puede instalar desde **Instalar la app**, antes de entrar, en el encabezado o al pie de la página. En iPhone/iPad se agrega desde el menú Compartir de Safari. La instalación usa el mismo origen y no sincroniza datos entre dispositivos. La caché solo conserva archivos públicos de la app para volver a abrir la pantalla de registro local sin conexión; el motor WebR puede requerir internet. Esto no cambia el acceso al destino operativo protegido.
