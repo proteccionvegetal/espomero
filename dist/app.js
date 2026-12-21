@@ -139,7 +139,7 @@ window.addEventListener('beforeunload',event=>{
  if([...drafts.values()].some(x=>x.state)){event.preventDefault();event.returnValue='';}
 });
 const analisisR=window.LemarR?.mount($('esp-analisis-r'),{
- scriptUrl:'./Espomero.R?v=seguimiento1',
+ scriptUrl:'./Espomero.R?v=abbott1',
  getInput:()=>{
   const filas=records().filter(r=>r.p===p&&r.s===s);
   if(!filas.length)return null;
@@ -147,7 +147,9 @@ const analisisR=window.LemarR?.mount($('esp-analisis-r'),{
    filas.map(r=>[m.products[r.p],r.s,r.d,r.h,m.groups[r.g],r.n,m.states[r.state]]))};
  },
  runCode:'analizar_espomero("/tmp/lemar/input.csv","/tmp/lemar/out",usar_calendario=FALSE)',
- outputs:[{file:'resumen_por_ronda.csv',label:'Resumen por ronda',type:'csv'},
+ title:'Mortalidad y corrección de Abbott en R',
+ outputs:[{file:'abbott_por_ronda.pdf',label:'Gráfica de Abbott por ronda',type:'pdf'},
+  {file:'resumen_por_ronda.csv',label:'Resumen por ronda',type:'csv'},
   {file:'mortalidad_por_producto_y_estadio.pdf',label:'Gráfico en PDF',type:'pdf'},
   {file:'revisar_macetas.csv',label:'Lecturas para revisar',type:'csv',open:false},
   {file:'LEEME_resultados.txt',label:'Cómo leer los resultados',type:'txt',open:false}]
